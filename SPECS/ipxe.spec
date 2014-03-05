@@ -17,7 +17,7 @@
 #
 # We do cross-compilation for 32->64-bit, but not for other arches
 # because EDK II does not support big-endian hosts.
-%global buildarches %{ix86} x86_64
+%global buildarches x86_64
 
 # debugging firmwares does not goes the same way as a normal program.
 # moreover, all architectures providing debuginfo for a single noarch
@@ -39,7 +39,7 @@
 
 Name:    ipxe
 Version: %{date}
-Release: 1.git%{hash}%{?dist}
+Release: 5.git%{hash}%{?dist}
 Summary: A network boot loader
 
 Group:   System Environment/Base
@@ -55,6 +55,22 @@ Patch1: %{name}-banner-timeout.patch
 # GCC >= 4.8 doesn't like the use of 'ebp' in asm
 # https://bugzilla.redhat.com/show_bug.cgi?id=914091
 Patch2: %{name}-asm.patch
+# For bz#1062644 - pxe boot fails if next-server details come from a different dhcp server
+Patch3: ipxe-Use-next-server-from-filename-s-settings-block.patch
+# For bz#1031518 - iPXE does not honor specified boot device
+Patch4: ipxe-Enable-infrastructure-to-specify-an-autoboot-device-.patch
+# For bz#1031518 - iPXE does not honor specified boot device
+Patch5: ipxe-Allow-prefix-to-specify-a-PCI-autoboot-device-locati.patch
+# For bz#1031518 - iPXE does not honor specified boot device
+Patch6: ipxe-Store-boot-bus-dev.fn-address-as-autoboot-device-loc.patch
+# For bz#1031518 - iPXE does not honor specified boot device
+Patch7: ipxe-Ignore-PCI-autoboot-device-location-if-set-to-00-00..patch
+# For bz#857123 - Guests never get an iPXE prompt
+Patch8: ipxe-Revert-Remove-2-second-startup-wait.patch
+# For bz#857123 - Guests never get an iPXE prompt
+Patch9: ipxe-Allow-ROM-banner-timeout-to-be-configured-independen.patch
+# For bz#857123 - Guests never get an iPXE prompt
+Patch10: ipxe-Customize-ROM-banner-timeout.patch
 
 %ifarch %{buildarches}
 BuildRequires: perl
@@ -117,6 +133,14 @@ DNS, HTTP, iSCSI, etc.
 %setup -q -n %{name}-%{version}-git%{hash}
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
 cp -a %{SOURCE1} .
 
 %build
@@ -149,7 +173,9 @@ cp -a undionly.kpxe ipxe.{iso,usb,dsk,lkrn} %{buildroot}/%{_datadir}/%{name}/
 for fmt in %{formats};do
  for img in *.${fmt};do
       if [ -e $img ]; then
-   cp -a $img %{buildroot}/%{_datadir}/%{name}/
+   cat $img /dev/zero | dd bs=256k count=1 of=$img.tmp iflag=fullblock
+   install -D -p -m 0644 $img.tmp %{buildroot}/%{_datadir}/%{name}/$img
+   rm $img.tmp
    echo %{_datadir}/%{name}/$img >> ../../${fmt}.list
   fi
  done
@@ -186,6 +212,31 @@ done
 %endif
 
 %changelog
+* Wed Mar 05 2014 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-5.gitc4bce43.el7
+- ipxe-Enable-infrastructure-to-specify-an-autoboot-device-.patch [bz#1031518]
+- ipxe-Allow-prefix-to-specify-a-PCI-autoboot-device-locati.patch [bz#1031518]
+- ipxe-Store-boot-bus-dev.fn-address-as-autoboot-device-loc.patch [bz#1031518]
+- ipxe-Ignore-PCI-autoboot-device-location-if-set-to-00-00..patch [bz#1031518]
+- ipxe-Revert-Remove-2-second-startup-wait.patch [bz#857123]
+- ipxe-Allow-ROM-banner-timeout-to-be-configured-independen.patch [bz#857123]
+- ipxe-Customize-ROM-banner-timeout.patch [bz#857123]
+- Resolves: bz#1031518
+  (iPXE does not honor specified boot device)
+- Resolves: bz#857123
+  (Guests never get an iPXE prompt)
+
+* Tue Feb 11 2014 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-4.gitc4bce43
+- ipxe-Use-next-server-from-filename-s-settings-block.patch [bz#1062644]
+- Resolves: bz#1062644
+  (pxe boot fails if next-server details come from a different dhcp server)
+
+* Thu Jan 15 2014 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-3.gitc4bce43
+- pad ROMs to 256k (rhbz #1038630)
+- Resolves: rhbz# 1038630
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 20130517-2.gitc4bce43
+- Mass rebuild 2013-12-27
+
 * Fri May 17 2013 Daniel P. Berrange <berrange@redhat.com> - 20130517-1.gitc4bce43
 - Update to latest upstream snapshot
 
