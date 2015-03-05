@@ -39,7 +39,7 @@
 
 Name:    ipxe
 Version: %{date}
-Release: 5.git%{hash}%{?dist}
+Release: 6.git%{hash}%{?dist}
 Summary: A network boot loader
 
 Group:   System Environment/Base
@@ -71,12 +71,17 @@ Patch8: ipxe-Revert-Remove-2-second-startup-wait.patch
 Patch9: ipxe-Allow-ROM-banner-timeout-to-be-configured-independen.patch
 # For bz#857123 - Guests never get an iPXE prompt
 Patch10: ipxe-Customize-ROM-banner-timeout.patch
+# For bz#1084561 - RFE: ship UEFI drivers for ipxe in RHEL-7.y
+Patch11: ipxe-import-EfiRom-from-edk2-BaseTools-RHEL-only.patch
+# For bz#1084561 - RFE: ship UEFI drivers for ipxe in RHEL-7.y
+Patch12: ipxe-add-custom-Makefile-for-EfiRom-RHEL-only.patch
 
 %ifarch %{buildarches}
 BuildRequires: perl
 BuildRequires: syslinux
 BuildRequires: mtools
 BuildRequires: mkisofs
+BuildRequires: binutils-devel
 
 Obsoletes: gpxe <= 1.0.1
 
@@ -141,6 +146,8 @@ DNS, HTTP, iSCSI, etc.
 %patch8 -p1
 %patch9 -p1
 %patch10 -p1
+%patch11 -p1
+%patch12 -p1
 cp -a %{SOURCE1} .
 
 %build
@@ -160,6 +167,25 @@ rm -rf drivers/net/ath/ath9k
 make bin/undionly.kpxe bin/ipxe.{dsk,iso,usb,lkrn} allroms \
                    ISOLINUX_BIN=${ISOLINUX_BIN} NO_WERROR=1 V=1 \
 		   GITVERSION=%{hash}
+
+# build EfiRom
+cd ../EfiRom
+make %{?_smp_mflags}
+cd ../src
+
+# build roms with efi support for qemu
+for rom in %qemuroms; do
+  make NO_WERROR=1 V=1 GITVERSION=%{hash} bin/${rom}.rom
+  make NO_WERROR=1 V=1 GITVERSION=%{hash} bin-x86_64-efi/${rom}.efidrv
+  vid="0x${rom%%????}"
+  did="0x${rom#????}"
+  ../EfiRom/EfiRom -f "$vid" -i "$did" --pci23 \
+                   -b  bin/${rom}.rom \
+                   -ec bin-x86_64-efi/${rom}.efidrv \
+                   -o  bin/${rom}.combined.rom
+  ../EfiRom/EfiRom -d  bin/${rom}.combined.rom
+  mv bin/${rom}.combined.rom bin/${rom}.rom
+done
 
 %endif
 
@@ -212,6 +238,14 @@ done
 %endif
 
 %changelog
+* Mon Sep 15 2014 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-6.gitc4bce43.el7
+- ipxe-import-EfiRom-from-edk2-BaseTools-RHEL-only.patch [bz#1084561]
+- ipxe-add-custom-Makefile-for-EfiRom-RHEL-only.patch [bz#1084561]
+- ipxe-redhat-delete-useless-editor-backup-of-spec.template.patch [bz#1084561]
+- ipxe-redhat-build-and-install-combined-legacy-UEFI-roms-f.patch [bz#1084561]
+- Resolves: bz#1084561
+  (RFE: ship UEFI drivers for ipxe in RHEL-7.y)
+
 * Wed Mar 05 2014 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-5.gitc4bce43.el7
 - ipxe-Enable-infrastructure-to-specify-an-autoboot-device-.patch [bz#1031518]
 - ipxe-Allow-prefix-to-specify-a-PCI-autoboot-device-locati.patch [bz#1031518]
