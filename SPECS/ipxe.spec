@@ -39,7 +39,7 @@
 
 Name:    ipxe
 Version: %{date}
-Release: 6.git%{hash}%{?dist}
+Release: 7.git%{hash}%{?dist}
 Summary: A network boot loader
 
 Group:   System Environment/Base
@@ -75,6 +75,10 @@ Patch10: ipxe-Customize-ROM-banner-timeout.patch
 Patch11: ipxe-import-EfiRom-from-edk2-BaseTools-RHEL-only.patch
 # For bz#1084561 - RFE: ship UEFI drivers for ipxe in RHEL-7.y
 Patch12: ipxe-add-custom-Makefile-for-EfiRom-RHEL-only.patch
+# For bz#1196352 - [RFE] option to increase gpxe retry timeout
+Patch13: ipxe-Extract-timing-parameters-out-to-config-dhcp.h.patch
+# For bz#1196352 - [RFE] option to increase gpxe retry timeout
+Patch14: ipxe-Use-spec-compliant-timeouts.patch
 
 %ifarch %{buildarches}
 BuildRequires: perl
@@ -148,6 +152,8 @@ DNS, HTTP, iSCSI, etc.
 %patch10 -p1
 %patch11 -p1
 %patch12 -p1
+%patch13 -p1
+%patch14 -p1
 cp -a %{SOURCE1} .
 
 %build
@@ -238,6 +244,12 @@ done
 %endif
 
 %changelog
+* Wed May 06 2015 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-7.gitc4bce43.el7
+- ipxe-Extract-timing-parameters-out-to-config-dhcp.h.patch [bz#1196352]
+- ipxe-Use-spec-compliant-timeouts.patch [bz#1196352]
+- Resolves: bz#1196352
+  ([RFE] option to increase gpxe retry timeout)
+
 * Mon Sep 15 2014 Miroslav Rezanina <mrezanin@redhat.com> - 20130517-6.gitc4bce43.el7
 - ipxe-import-EfiRom-from-edk2-BaseTools-RHEL-only.patch [bz#1084561]
 - ipxe-add-custom-Makefile-for-EfiRom-RHEL-only.patch [bz#1084561]
