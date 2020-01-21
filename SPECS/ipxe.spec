@@ -49,7 +49,7 @@
 
 Name:    ipxe
 Version: %{date}
-Release: 1.git%{hash}%{?dist}
+Release: 3.git%{hash}%{?dist}
 Summary: A network boot loader
 
 Group:   System Environment/Base
@@ -164,16 +164,18 @@ make_ipxe ISOLINUX_BIN=/usr/share/syslinux/isolinux.bin \
 mkdir bin-combined
 for rom in %{qemuroms}; do
   make_ipxe CONFIG=qemu bin/${rom}.rom
-  make_ipxe CONFIG=qemu bin-i386-efi/${rom}.efidrv
   make_ipxe CONFIG=qemu bin-x86_64-efi/${rom}.efidrv
   vid="0x${rom%%????}"
   did="0x${rom#????}"
   EfiRom -f "$vid" -i "$did" --pci23 \
          -b  bin/${rom}.rom \
-         -ec bin-i386-efi/${rom}.efidrv \
          -ec bin-x86_64-efi/${rom}.efidrv \
          -o  bin-combined/${rom}.rom
   EfiRom -d  bin-combined/${rom}.rom
+  # truncate to at least 256KiB
+  truncate -s \>256K bin-combined/${rom}.rom
+  # verify rom fits in 256KiB
+  test $(stat -c '%s' bin-combined/${rom}.rom) -le $((256 * 1024))
 done
 
 %endif
@@ -236,6 +238,13 @@ done
 %endif
 
 %changelog
+* Tue Aug 13 2019 Danilo de Paula <ddepaula@redhat.com> - 20181210-3.git133f4c47
+- Release bump
+
+* Thu Jul 25 2019 Danilo de Paula <ddepaula@redhat.com> - 20181210-2.git133f4c47
+- Resolves rhbz#1723702
+  (virtio rom near 256k boundary)
+
 * Fri Dec 14 2018 Neil Horman <nhorman@redhat.com> - 20181210-1.git133f4c47
 - Update to latest upstream
 - Add vlan cmds
