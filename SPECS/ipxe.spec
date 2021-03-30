@@ -49,7 +49,7 @@
 
 Name:    ipxe
 Version: %{date}
-Release: 5.git%{hash}%{?dist}
+Release: 8.git%{hash}%{?dist}
 Summary: A network boot loader
 
 Group:   System Environment/Base
@@ -65,6 +65,8 @@ Patch0001: 0001-build-customize-configuration.patch
 Patch0002: 0002-Use-spec-compliant-timeouts.patch
 Patch0003: 0003-Strip-802.1Q-VLAN-0-priority-tags.patch
 Patch0004: ipxe-vlan-cmds.patch
+Patch0005: 0001-efi-perform-cable-detection-at-NII-initialization-on-HPE-557SFP.patch
+Patch0006: ipxe-ping-cmd.patch
 
 %ifarch %{buildarches}
 BuildRequires: perl-interpreter
@@ -182,9 +184,12 @@ for rom in %{qemuroms}; do
   vid="0x${rom%%????}"
   did="0x${rom#????}"
   EfiRom -f "$vid" -i "$did" --pci23 \
-         -b  bin/${rom}.rom \
          -ec bin-x86_64-efi/${rom}.efidrv \
-         -o  bin-combined/${rom}.rom
+         -o  bin-combined/${rom}.eficrom
+  util/catrom.pl \
+      bin/${rom}.rom \
+      bin-combined/${rom}.eficrom \
+      > bin-combined/${rom}.rom
   EfiRom -d  bin-combined/${rom}.rom
   # truncate to at least 256KiB
   truncate -s \>256K bin-combined/${rom}.rom
@@ -259,6 +264,15 @@ done
 %endif
 
 %changelog
+* Fri Feb 19 2021 Jarod Wilson <jarod@redhat.com> - 20181210-8.git133f4c47
+- combine BIOS and EFI roms using utils/catrom.pl [lersek] (bz 1926561)
+
+* Tue Jan 26 2021 Jarod Wilson <jarod@redhat.com> - 20181210-7.git133f4c47
+- Build ping command (bz 1913719)
+
+* Mon Jul 27 2020 Neil Horman <nhorman@redhat.com> - 20181210-6.git133f4c47
+- Add quirk for link detect on HP 557SFP cards (bz 1740827)
+
 * Tue Jan 7 2020 Neil Horman <nhorman@redhat.com> - 20181210-5.git133f4c47
 - Add rhcert subpackage (bz 1756012)
 
