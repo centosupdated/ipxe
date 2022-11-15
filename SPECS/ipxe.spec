@@ -70,17 +70,17 @@ BuildRequires: perl-Getopt-Long
 BuildRequires: perl-FindBin
 BuildRequires: perl-lib
 %endif
-%ifarch x86_64
-BuildRequires: syslinux
-%endif
 BuildRequires: mtools
 BuildRequires: xorriso
 BuildRequires: edk2-tools
 BuildRequires: xz-devel
 BuildRequires: gcc
-
 BuildRequires: binutils-devel
 BuildRequires: make
+%endif
+%ifarch x86_64
+BuildRequires: syslinux
+%endif
 
 Obsoletes: gpxe <= 1.0.1
 
@@ -89,38 +89,12 @@ Obsoletes: gpxe <= 1.0.1
 Summary: Redhat hwcert custom ipxe image
 BuildArch: noarch
 
-%description rhcert
-Custom ipxe image for use in hardware certification and validation
-
 %package bootimgs-x86
-Summary: X86 Network boot loader images in bootable USB, CD, floppy and GRUB formats
+Summary: Network boot loader images in bootable USB, CD, floppy and GRUB formats
 BuildArch: noarch
 Provides: %{name}-bootimgs = %{version}-%{release}
 Obsoletes: %{name}-bootimgs < %{version}-%{release}
 Obsoletes: gpxe-bootimgs <= 1.0.1
-
-%description bootimgs-x86
-iPXE is an open source network bootloader. It provides a direct
-replacement for proprietary PXE ROMs, with many extra features such as
-DNS, HTTP, iSCSI, etc.
-
-This package contains the iPXE boot images in USB, CD, floppy, and PXE
-UNDI formats.
-%endif
-
-%ifarch aarch64
-%package bootimgs-aarch64
-Summary: AArch64 Network boot loader images in bootable USB and GRUB formats
-Group:   Development/Tools
-BuildArch: noarch
-
-%description bootimgs-aarch64
-iPXE is an open source network bootloader. It provides a direct
-replacement for proprietary PXE ROMs, with many extra features such as
-DNS, HTTP, iSCSI, etc.
-
-This package contains the iPXE ARM64 boot images in USB and GRUB formats.
-%endif
 
 %package roms
 Summary: Network boot loader roms in .rom format
@@ -132,6 +106,17 @@ Obsoletes: gpxe-roms <= 1.0.1
 Summary: Network boot loader roms supported by QEMU, .rom format
 BuildArch: noarch
 Obsoletes: gpxe-roms-qemu <= 1.0.1
+
+%description rhcert
+Custom ipxe image for use in hardware certification and validation
+
+%description bootimgs-x86
+iPXE is an open source network bootloader. It provides a direct
+replacement for proprietary PXE ROMs, with many extra features such as
+DNS, HTTP, iSCSI, etc.
+
+This package contains the iPXE boot images in USB, CD, floppy, and PXE
+UNDI formats.
 
 %description roms
 iPXE is an open source network bootloader. It provides a direct
@@ -149,6 +134,20 @@ This package contains the iPXE ROMs for devices emulated by QEMU, in
 .rom format.
 %endif
 
+%ifarch aarch64
+%package bootimgs-aarch64
+Summary: AArch64 Network boot loader images in bootable USB and GRUB formats
+Group:   Development/Tools
+BuildArch: noarch
+
+%description bootimgs-aarch64
+iPXE is an open source network bootloader. It provides a direct
+replacement for proprietary PXE ROMs, with many extra features such as
+DNS, HTTP, iSCSI, etc.
+
+This package contains the iPXE ARM64 boot images in USB and GRUB formats.
+%endif
+
 %description
 iPXE is an open source network bootloader. It provides a direct
 replacement for proprietary PXE ROMs, with many extra features such as
@@ -157,7 +156,6 @@ DNS, HTTP, iSCSI, etc.
 %prep
 %setup -q -n %{name}-%{version}-git%{hash}
 %autopatch -p1
-
 pushd src
 # ath9k drivers are too big for an Option ROM, and ipxe devs say it doesn't
 # make sense anyways
@@ -261,7 +259,7 @@ for romstr in %{qemuroms}; do
   ln -s ../../ipxe.efi/${rom}.rom %{buildroot}%{_datadir}/%{name}/qemu/efi-${qemuname}.rom
 done
 
-# endif x86_64
+# endif buildarches
 %endif
 
 
@@ -315,8 +313,8 @@ cp -a src/bin-arm64-efi/ipxe.efi %{buildroot}/%{_datadir}/%{name}/arm64-efi/ipxe
 * Tue Apr 05 2022 Jarod Wilson <jarod@redhat.com> - 20200823-9.git4bd064de
 - Fix Obsoletes: and changelog versioning
 
-* Thu Mar 31 2022 Jarod Wilson <jarod@redhat.com> - 20200823-8.git4bd064de
-- Add ARM 64 EFI artifacts [yselkowi] (bz 2059349)
+* Tue Mar 15 2022 Yaakov Selkowitz <yselkowi@redhat.com> - 20200823-8.git4bd064de
+- Add ARM 64 EFI artifacts (bz 2059349)
 
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 20200823-7.git4bd064de
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
